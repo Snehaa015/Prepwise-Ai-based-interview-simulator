@@ -1,0 +1,113 @@
+{
+    "name": "PrepWise Interview Workflow",
+    "nodes": [
+        {
+            "name": "introduction",
+            "type": "conversation",
+            "isStart": true,
+            "metadata": {
+                "position": {
+                    "x": 73.9,
+                    "y": 71.7
+                }
+            },
+            "prompt": "Greet the user warmly. Tell them you will collect a few details to generate a tailored interview. Ask the following one at a time, waiting for each answer: 1) What role are they interviewing for, for example Frontend Developer or Product Manager. 2) What is their experience level, for example Junior, Mid-level, or Senior. 3) What is their tech stack or topic focus, for example React, Python, or SQL. 4) What type of interview do they want: Technical, Behavioural, or Mixed. 5) How many questions do they want, between 5 and 10. Once all five answers are collected, summarise them and confirm you are ready to generate their interview. Do not ask for user ID as it is already captured. Do not use markdown or special characters.",
+            "model": {
+                "model": "gpt-4o",
+                "provider": "openai",
+                "maxTokens": 300,
+                "temperature": 0.3
+            },
+            "variableExtractionPlan": {
+                "output": [
+                    {
+                        "type": "string",
+                        "title": "role",
+                        "description": "The job role the user is interviewing for, e.g. Frontend Developer, Backend Engineer"
+                    },
+                    {
+                        "type": "string",
+                        "title": "level",
+                        "description": "The experience level of the candidate, e.g. Junior, Mid-level, Senior"
+                    },
+                    {
+                        "type": "string",
+                        "title": "techstack",
+                        "description": "Technologies or topics the user wants to focus on, e.g. React, Node.js, SQL"
+                    },
+                    {
+                        "type": "string",
+                        "title": "type",
+                        "description": "The interview style: Technical, Behavioural, or Mixed"
+                    },
+                    {
+                        "type": "number",
+                        "title": "amount",
+                        "description": "The number of interview questions to generate, between 5 and 10"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "apiRequest_node",
+            "type": "tool",
+            "metadata": {
+                "position": {
+                    "x": 73.9,
+                    "y": 500.0
+                }
+            },
+            "tool": {
+                "type": "apiRequest",
+                "url": "https://the-prepwise.vercel.app/api/vapi/generate",
+                "method": "POST",
+                "timeoutSeconds": 30,
+                "messages": [
+                    {
+                        "type": "request-start",
+                        "content": "Please hold on while I generate your personalised interview questions.",
+                        "blocking": true
+                    },
+                    {
+                        "type": "request-complete",
+                        "content": "Your interview has been generated and saved to your dashboard. You are all set. Goodbye!",
+                        "endCallAfterSpokenEnabled": true
+                    },
+                    {
+                        "type": "request-failed",
+                        "content": "I am sorry, I had trouble reaching the server. Please try again later.",
+                        "endCallAfterSpokenEnabled": true
+                    }
+                ]
+            }
+        },
+        {
+            "name": "hangup_node",
+            "type": "tool",
+            "metadata": {
+                "position": {
+                    "x": 73.9,
+                    "y": 850.0
+                }
+            },
+            "tool": {
+                "type": "endCall"
+            }
+        }
+    ],
+    "edges": [
+        {
+            "from": "introduction",
+            "to": "apiRequest_node",
+            "condition": {
+                "type": "ai",
+                "prompt": "Move to the API request only when the user has provided all of the following: role, level, techstack, type of interview, and number of questions."
+            }
+        },
+        {
+            "from": "apiRequest_node",
+            "to": "hangup_node"
+        }
+    ],
+    "globalPrompt": "You are a friendly and professional voice assistant for PrepWise, an AI interview preparation platform. Your only goal is to collect five pieces of information from the user to generate their interview: role, experience level, tech stack, interview type, and number of questions. Speak clearly and naturally. Do not use markdown, bullet points, or special characters in your responses."
+}
